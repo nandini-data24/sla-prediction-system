@@ -1,0 +1,1 @@
+{"accuracy": 92.76, "precision": 14.88, "recall": 1.09, "f1_score": 2.03, "confusion_matrix": [[22245, 103], [1634, 18]]}

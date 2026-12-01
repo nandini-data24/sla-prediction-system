@@ -4,32 +4,38 @@ import joblib
 
 app = FastAPI()
 
+# Load model and encoders
 model = joblib.load('sla_model.pkl')
+le_priority = joblib.load('priority_encoder.pkl')
 le_group = joblib.load('group_encoder.pkl')
-le_day = joblib.load('day_encoder.pkl')
 
 class Ticket(BaseModel):
-    priority: int
+    reassignment_count: int
     reopen_count: int
-    num_reassignments: int
-    hour_opened: int
-    day_of_week: str
-    short_description_length: int
+    priority: str
     assignment_group: str
+    hour_opened: int
+    day_of_week: int
 
 @app.post("/predict")
 def predict(ticket: Ticket):
-    group_enc = le_group.transform([ticket.assignment_group])[0]
-    day_enc = le_day.transform([ticket.day_of_week])[0]
+    try:
+        priority_enc = le_priority.transform([ticket.priority])[0]
+    except:
+        priority_enc = 0
+    
+    try:
+        group_enc = le_group.transform([ticket.assignment_group])[0]
+    except:
+        group_enc = 0
     
     input_data = [[
-        ticket.priority,
+        ticket.reassignment_count,
         ticket.reopen_count,
-        ticket.num_reassignments,
-        ticket.hour_opened,
-        ticket.short_description_length,
+        priority_enc,
         group_enc,
-        day_enc
+        ticket.hour_opened,
+        ticket.day_of_week
     ]]
     
     prediction = model.predict(input_data)[0]
@@ -38,4 +44,4 @@ def predict(ticket: Ticket):
     return {
         "prediction": int(prediction),
         "risk_percentage": round(probability * 100, 1)
-    }
+    }F

@@ -1,0 +1,7 @@
+{
+    "penalty_cost": 500,
+    "sla_p1": 4,
+    "sla_p2": 8,
+    "sla_p3": 24,
+    "sla_p4": 48
+}

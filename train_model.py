@@ -1,38 +1,46 @@
 import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, precision_score, recall_score
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix
 from sklearn.preprocessing import LabelEncoder
 import joblib
+import json
 
-df = pd.read_csv('service_now_tickets.csv')
+print("Loading data...")
+df = pd.read_csv('data/processed_tickets.csv')
 
+le_priority = LabelEncoder()
 le_group = LabelEncoder()
-le_day = LabelEncoder()
-
+df['priority_enc'] = le_priority.fit_transform(df['priority'])
 df['assignment_group_enc'] = le_group.fit_transform(df['assignment_group'])
-df['day_of_week_enc'] = le_day.fit_transform(df['day_of_week'])
 
-features = ['priority', 'reopen_count', 'num_reassignments', 
-            'hour_opened', 'short_description_length', 
-            'assignment_group_enc', 'day_of_week_enc']
-
+features = ['reassignment_count', 'reopen_count', 'priority_enc', 'assignment_group_enc', 'hour_opened', 'day_of_week']
 X = df[features]
 y = df['sla_violation']
 
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
 
+print("Training model...")
 model = RandomForestClassifier(n_estimators=100, random_state=42)
 model.fit(X_train, y_train)
 
 y_pred = model.predict(X_test)
 
-print(f"Accuracy: {accuracy_score(y_test, y_pred):.2%}")
-print(f"Precision: {precision_score(y_test, y_pred):.2%}")
-print(f"Recall: {recall_score(y_test, y_pred):.2%}")
+# Calculate all metrics
+metrics = {
+    "accuracy": round(accuracy_score(y_test, y_pred) * 100, 2),
+    "precision": round(precision_score(y_test, y_pred) * 100, 2),
+    "recall": round(recall_score(y_test, y_pred) * 100, 2),
+    "f1_score": round(f1_score(y_test, y_pred) * 100, 2),
+    "confusion_matrix": confusion_matrix(y_test, y_pred).tolist()
+}
+
+# Save metrics to JSON
+with open('model_metrics.json', 'w') as f:
+    json.dump(metrics, f)
 
 joblib.dump(model, 'sla_model.pkl')
+joblib.dump(le_priority, 'priority_encoder.pkl')
 joblib.dump(le_group, 'group_encoder.pkl')
-joblib.dump(le_day, 'day_encoder.pkl')
 
-print("Model saved successfully!")
+print("Model trained and metrics saved!")
